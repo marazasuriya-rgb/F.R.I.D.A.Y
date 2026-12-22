@@ -1,0 +1,77 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>F.R.I.D.A.Y</title>
+<style>
+body{margin:0;font-family:Arial;background:#070018;color:#fff;text-align:center;padding:18px}
+h1{background:linear-gradient(90deg,#00cfff,#ff004c,#9d4dff);-webkit-background-clip:text;color:transparent;font-size:42px;margin:10px}
+#gola{width:150px;height:150px;margin:20px auto;border-radius:50%;background:radial-gradient(circle,#00cfff,#9d4dff 55%,#ff004c);box-shadow:0 0 45px #9d4dff;animation:dhak 2s infinite}
+@keyframes dhak{50%{transform:scale(1.08)}}
+input{width:92%;padding:14px;border-radius:12px;border:0;font-size:16px;margin:6px}
+button{padding:14px 18px;margin:6px;border:0;border-radius:30px;background:linear-gradient(90deg,#0077ff,#9d4dff,#ff004c);color:#fff;font-weight:bold;font-size:16px}
+#chat{text-align:left;background:#150a33;border-radius:14px;padding:14px;min-height:120px;white-space:pre-wrap}
+img,video{max-width:95%;border-radius:14px;margin-top:10px}
+</style></head><body>
+<h1>F.R.I.D.A.Y</h1><div id="gola"></div>
+<input id="key" type="password" placeholder="Apni Gemini key yahan lagao">
+<button onclick="saveKey()">Key Save Karo</button><br>
+<button onclick="suno()">🎤 Hello Friday, Suno</button>
+<button onclick="khabar()">📰 News</button>
+<button onclick="rate()">💵 Dollar / Gold</button><br>
+<input id="sawal" placeholder="Ya yahan likh ke poochho...">
+<button onclick="poochho(sawal.value)">Bhejo</button>
+<div id="chat">Boss, main online hun.</div>
+<h3>Photo / Video Edit</h3>
+<input type="file" id="file" accept="image/*,video/*" onchange="fileKholo()">
+<div id="media"></div><br>
+<button onclick="filterLagao('grayscale(1)')">Black White</button>
+<button onclick="filterLagao('sepia(1)')">Purana</button>
+<button onclick="filterLagao('saturate(2) contrast(1.2)')">Rang Tez</button>
+<button onclick="filterLagao('none')">Asli</button>
+<button onclick="photoSave()">Photo Save</button>
+<script>
+let key=localStorage.getItem('fridayKey')||'';document.getElementById('key').value=key;
+function saveKey(){key=document.getElementById('key').value.trim();localStorage.setItem('fridayKey',key);bolo('बॉस, की सेव हो गई है।')}
+function dikhao(t){document.getElementById('chat').innerText=t}
+function bolo(t){t=t.replaceAll('F.R.I.D.A.Y','फ्राइडे').replaceAll('Friday','फ्राइडे');dikhao('F.R.I.D.A.Y: '+t);
+let u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';u.rate=1.05;u.pitch=1.2;
+let awazein=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('hi'));
+if(awazein.length)u.voice=awazein[0];speechSynthesis.speak(u)}
+function suno(){let R=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!R)return bolo('बॉस, इस ब्राउज़र में आवाज़ नहीं चलेगी, क्रोम खोलिए।');
+let r=new R();r.lang='ur-PK';dikhao('Sun rahi hun Boss, boliye...');r.start();
+r.onresult=e=>{let baat=e.results[0][0].transcript;dikhao('Aap: '+baat);poochho(baat)};
+r.onerror=()=>bolo('बॉस, आवाज़ समझ नहीं आई।')}
+async function gemini(text){let j=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+key,
+{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text}]}]})});
+let d=await j.json();return d.candidates[0].content.parts[0].text}
+async function psx(sawal){try{let s=(await gemini('Ye sawal PSX Pakistan Stock Exchange ki company ke share ka hai to sirf symbol bare English harfon me likh, misal MEBL. Nahi hai to sirf NAHI likh. Sawal: '+sawal)).trim().toUpperCase();
+if(s=='NAHI'||s.length>8)return '';
+let d=await (await fetch('https://api.psxlens.com/v1/quotes/'+s)).json();
+return 'PSX live data '+s+': '+JSON.stringify(d)}catch(e){return ''}}
+async function poochho(sawal){if(!sawal)return;if(!key)return bolo('बॉस, पहले अपनी की लगाइए।');
+if(sawal.includes('گانا')||sawal.toLowerCase().includes('gana')||sawal.toLowerCase().includes('spotify')){
+window.open('https://open.spotify.com/search/'+encodeURIComponent(sawal));return bolo('बॉस, स्पॉटिफ़ाई खोल दिया है।')}
+dikhao('Soch rahi hun Boss...');
+try{let data=await psx(sawal);
+let jawab=await gemini('Tu F.R.I.D.A.Y hai. User ko Boss keh, aap keh ke baat kar. Apna naam hamesha फ्राइडे likh. Jawab Urdu alfaaz me de, likh Hindi script me, zyada se zyada 25 alfaaz. Qeemat Hindi ankon me likh. PSX data hai to qeemat sirf usi se bata. '+data+' Sawal: '+sawal);
+bolo(jawab)}catch(e){bolo('बॉस, कुछ गड़बड़ हो गई, की चेक कीजिए।')}}
+async function khabar(){dikhao('News la rahi hun Boss...');
+try{let d=await (await fetch('https://api.rss2json.com/v1/api.json?rss_url=https://www.dawn.com/feeds/home')).json();
+let top=d.items.slice(0,3).map(x=>x.title).join(' | ');
+bolo(await gemini('In khabron ko Urdu alfaaz me Hindi script me 30 alfaaz me bata, Boss keh ke: '+top))}
+catch(e){bolo('बॉस, न्यूज़ नहीं आई।')}}
+async function rate(){dikhao('Rate la rahi hun Boss...');
+try{let d=await (await fetch('https://open.er-api.com/v6/latest/USD')).json();
+let g=await (await fetch('https://api.gold-api.com/price/XAU')).json();
+bolo(await gemini('Boss ko Urdu alfaaz me Hindi script me bata, zyada se zyada 20 alfaaz, ank Hindi me: Dollar PKR me '+d.rates.PKR+', Gold dollar me per ounce '+g.price))}
+catch(e){bolo('बॉस, रेट नहीं आया।')}}
+let tasveer=null;
+function fileKholo(){let f=document.getElementById('file').files[0];let link=URL.createObjectURL(f);
+if(f.type.startsWith('image')){document.getElementById('media').innerHTML='<img id="edit" src="'+link+'">';tasveer=new Image();tasveer.src=link}
+else document.getElementById('media').innerHTML='<video id="edit" src="'+link+'" controls autoplay></video>'}
+function filterLagao(f){let e=document.getElementById('edit');if(e)e.style.filter=f}
+function photoSave(){let e=document.getElementById('edit');if(!tasveer||!e)return bolo('बॉस, पहले फोटो खोलिए।');
+let c=document.createElement('canvas');c.width=tasveer.naturalWidth;c.height=tasveer.naturalHeight;
+let x=c.getContext('2d');x.filter=e.style.filter||'none';x.drawImage(tasveer,0,0);
+let a=document.createElement('a');a.download='friday-photo.png';a.href=c.toDataURL();a.click()}
+</script></body></html>
